@@ -45,6 +45,15 @@ const recipeSchema = new mongoose.Schema({
   savedBy: {
     type: [String],
     default: []
+  },
+  isVeg: {
+    type: Boolean,
+    default: true
+  },
+  category: {
+    type: String,
+    enum: ['Breakfast', 'Starters', 'Main Course', 'Breads', 'Rice & Biryani', 'Desserts', 'Drinks', 'Snacks'],
+    default: 'Main Course'
   }
 }, { timestamps: true });
 

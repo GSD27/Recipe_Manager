@@ -1,5 +1,20 @@
 const axios = require('axios');
 
+const REGIONS = [
+  'Tamil Nadu (South Indian)',
+  'Kerala (South Indian)',
+  'Andhra Pradesh (South Indian)',
+  'Karnataka (South Indian)',
+  'Maharashtra',
+  'Gujarati',
+  'Rajasthani',
+  'Punjabi (North Indian)',
+  'Bengali',
+  'Odia',
+  'Goan',
+  'Kashmiri'
+];
+
 const generateRecipe = async (req, res) => {
   try {
     const { ingredients, attempt = 1 } = req.body;
@@ -7,11 +22,11 @@ const generateRecipe = async (req, res) => {
     if (!ingredients || ingredients.length === 0)
       return res.status(400).json({ message: 'Ingredients are required' });
 
-    const variationNote = attempt > 1 ? `This is attempt #${attempt}, so suggest a completely different Indian recipe style or region (e.g. South Indian, North Indian, Bengali, Gujarati) than before.` : '';
+    const region = REGIONS[(attempt - 1) % REGIONS.length];
 
-    const prompt = `Generate a creative Indian recipe using these ingredients: ${ingredients.join(', ')}
-${variationNote}
-The recipe must be an authentic Indian dish with Indian spices and cooking style.
+    const prompt = `Generate an authentic ${region} recipe using some or all of these ingredients: ${ingredients.join(', ')}.
+The dish MUST be a traditional ${region} dish. Do NOT suggest Gulab Jamun or generic North Indian dishes.
+Use region-specific spices, cooking techniques, and flavor profiles typical of ${region} cuisine.
 Return in JSON format:
 {
   "name": "",
@@ -22,6 +37,16 @@ Return in JSON format:
 
 Return ONLY valid JSON. Do not include any explanation.`;
 
+    const groqKey = process.env.GROQ_API_KEY;
+    const openaiKey = process.env.OPENAI_API_KEY;
+
+    const apiKey = groqKey || openaiKey;
+    if (!apiKey) {
+      return res.status(500).json({
+        message: 'Missing AI API key. Set GROQ_API_KEY (preferred) in environment variables.'
+      });
+    }
+
     const response = await axios.post(
       'https://api.groq.com/openai/v1/chat/completions',
       {
@@ -31,7 +56,7 @@ Return ONLY valid JSON. Do not include any explanation.`;
       },
       {
         headers: {
-          'Authorization': `Bearer ${process.env.OPENAI_API_KEY}`,
+          'Authorization': `Bearer ${apiKey}`,
           'Content-Type': 'application/json'
         }
       }
@@ -50,6 +75,7 @@ Return ONLY valid JSON. Do not include any explanation.`;
     res.json(recipe);
   } catch (err) {
     const message = err.response?.data?.error?.message || err.message;
+    console.error('AI Error:', err.response?.data || err.message);
     res.status(500).json({ message: `AI generation failed: ${message}` });
   }
 };

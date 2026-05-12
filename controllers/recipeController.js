@@ -2,7 +2,7 @@ const Recipe = require('../models/Recipe');
 
 const addRecipe = async (req, res) => {
   try {
-    const { name, ingredients, steps } = req.body;
+    const { name, ingredients, steps, isVeg, category } = req.body;
 
     if (!name || !ingredients || !steps)
       return res.status(400).json({ message: 'name, ingredients and steps are required' });
@@ -11,6 +11,8 @@ const addRecipe = async (req, res) => {
       name,
       ingredients,
       steps,
+      isVeg: isVeg !== undefined ? isVeg : true,
+      category: category || 'Main Course',
       createdBy: req.user.username,
       isPublished: false
     });
